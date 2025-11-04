@@ -31,6 +31,10 @@ export const login = (email, password) => {
     return apiClient.post('/auth/login', { email, password });
 };
 
+export const getMe = () => {
+    return apiClient.get('/auth/me');
+};
+
 export const register = (name, email, password, role) => {
     return apiClient.post('/auth/register', { name, email, password, role });
 };
@@ -64,5 +68,6 @@ export const getQuizForAttempt = (assignmentId) => {
 export const submitQuiz = (assignmentId, answers) => {
     return apiClient.post(`/quizzes/assigned/${assignmentId}/submit`, { answers });
 };
+
 
 export default apiClient;
