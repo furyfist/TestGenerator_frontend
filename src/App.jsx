@@ -13,6 +13,7 @@ import Register from './pages/Register';
 import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
 import AdminQuizDetail from './pages/AdminQuizDetail.jsx';
+import QuizAttempt from './pages/QuizAttempt';
 
 function App() {
     const { isAuthenticated } = useAuth();
@@ -36,6 +37,7 @@ function App() {
                     {/* === STUDENT PROTECTED ROUTES === */}
                     <Route element={<ProtectedRoute role="student" />}>
                         <Route path="/student/dashboard" element={<StudentDashboard />} />
+                        <Route path="/attempt/:assignmentId" element={<QuizAttempt />} />
                         {/* We will add /attempt/:assignmentId here later */}
                     </Route>
                 </Route>
