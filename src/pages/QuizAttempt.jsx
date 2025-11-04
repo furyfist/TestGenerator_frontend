@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getQuizForAttempt } from '../services/apiService'; // Import our API function
+import { getQuizForAttempt, submitQuiz } from '../services/apiService';
 
 const QuizAttempt = () => {
     const { assignmentId } = useParams(); // Get assignment ID from URL
@@ -11,13 +11,14 @@ const QuizAttempt = () => {
     const [error, setError] = useState('');
     
     // This state will hold the student's answers, e.g., { 1: "A", 2: "C" }
-    // (where 1 and 2 are question_ids)
     const [answers, setAnswers] = useState({});
+    
+    // New state for the submit button
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
         const fetchQuiz = async () => {
             try {
-                // Call the API to get the quiz title and its questions
                 const { data } = await getQuizForAttempt(assignmentId);
                 setQuiz(data);
             } catch (err) {
@@ -38,11 +39,40 @@ const QuizAttempt = () => {
         }));
     };
 
+    // The full submit handler
     const handleSubmit = async (e) => {
         e.preventDefault();
-        // We will build this in the *next* step
-        alert("Submit logic coming soon!");
-        console.log("Final Answers:", answers);
+        
+        // 1. Check if all questions have been answered
+        if (Object.keys(answers).length !== quiz.questions.length) {
+            setError("Please answer all questions before submitting.");
+            return;
+        }
+
+        setIsSubmitting(true);
+        setError('');
+
+        // 2. Format the answers from our state { 1: "A" }
+        //    into the array our API expects [ { question_id: 1, selected_answer: "A" } ]
+        const formattedAnswers = Object.keys(answers).map((questionId) => ({
+            question_id: parseInt(questionId, 10),
+            selected_answer: answers[questionId],
+        }));
+
+        try {
+            // 3. Call the API
+            const { data: results } = await submitQuiz(assignmentId, formattedAnswers);
+            
+            // 4. Show the score and redirect
+            // NOTE: We use alert() here for simplicity. In a real app, you'd use a modal.
+            alert(`Quiz Submitted! You scored: ${results.score} / ${results.total_marks}`);
+            navigate('/student/dashboard');
+
+        } catch (err) {
+            setError('Failed to submit quiz. Please try again.');
+            console.error(err);
+            setIsSubmitting(false);
+        }
     };
 
     if (loading) return <div>Loading Quiz...</div>;
@@ -52,12 +82,13 @@ const QuizAttempt = () => {
     return (
         <div>
             <h2>{quiz.title}</h2>
+            {error && <p style={{ color: 'red' }}>{error}</p>}
+            
             <form onSubmit={handleSubmit}>
                 {quiz.questions.map((question, index) => (
                     <div key={question.id} style={{ margin: '1.5rem 0', border: '1px solid #eee', padding: '1rem' }}>
                         <h4>{index + 1}. {question.text} ({question.marks} marks)</h4>
                         
-                        {/* We use Object.keys to map over the options_json (A, B, C, D) */}
                         {Object.keys(question.options_json).map((optionKey) => (
                             <div key={optionKey}>
                                 <label>
@@ -65,7 +96,6 @@ const QuizAttempt = () => {
                                         type="radio"
                                         name={`question_${question.id}`}
                                         value={optionKey}
-                                        // Check if this option is the one selected in our state
                                         checked={answers[question.id] === optionKey}
                                         onChange={() => handleAnswerChange(question.id, optionKey)}
                                     />
@@ -76,8 +106,12 @@ const QuizAttempt = () => {
                     </div>
                 ))}
                 
-                <button type="submit" style={{ fontSize: '1.2rem', padding: '0.5rem 1rem' }}>
-                    Submit Quiz
+                <button 
+                    type="submit" 
+                    style={{ fontSize: '1.2rem', padding: '0.5rem 1rem' }}
+                    disabled={isSubmitting}
+                >
+                    {isSubmitting ? 'Submitting...' : 'Submit Quiz'}
                 </button>
             </form>
         </div>
