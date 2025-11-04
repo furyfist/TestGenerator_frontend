@@ -69,5 +69,4 @@ export const submitQuiz = (assignmentId, answers) => {
     return apiClient.post(`/quizzes/assigned/${assignmentId}/submit`, { answers });
 };
 
-
 export default apiClient;
