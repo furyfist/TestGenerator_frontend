@@ -1,8 +1,12 @@
 // src/pages/AdminQuizDetail.jsx
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { addQuestionToQuiz, assignQuizToStudent } from '../services/apiService';
+import { 
+    addQuestionToQuiz, 
+    assignQuizToStudent, 
+    getQuizResults 
+} from '../services/apiService';
 
 const AdminQuizDetail = () => {
     // Get the 'quizId' from the URL (e.g., "2")
@@ -25,6 +29,37 @@ const AdminQuizDetail = () => {
     const [assignError, setAssignError] = useState('');
     const [assignSuccess, setAssignSuccess] = useState('');
     const [assignLoading, setAssignLoading] = useState(false);
+
+    // --- State for Results Table ---
+    const [results, setResults] = useState([]);
+    const [resultsLoading, setResultsLoading] = useState(true);
+    const [resultsError, setResultsError] = useState('');
+
+    // --- Helper function to refresh results table ---
+    const refreshResults = async () => {
+        try {
+            const { data } = await getQuizResults(quizId);
+            setResults(data);
+        } catch (err) {
+            setResultsError('Failed to refresh results.');
+        }
+    };
+
+    // --- Fetch Results on Page Load ---
+    useEffect(() => {
+        const fetchResults = async () => {
+            try {
+                setResultsLoading(true);
+                const { data } = await getQuizResults(quizId);
+                setResults(data);
+            } catch (err) {
+                setResultsError('Failed to load results.');
+            } finally {
+                setResultsLoading(false);
+            }
+        };
+        fetchResults();
+    }, [quizId]); // Run this effect when the component loads
 
     // --- Handler for Adding Questions ---
     const handleAddQuestion = async (e) => {
@@ -55,7 +90,7 @@ const AdminQuizDetail = () => {
         }
     };
 
-    // --- Handler for Assigning Quiz (This was missing) ---
+    // --- Handler for Assigning Quiz ---
     const handleAssignQuiz = async (e) => {
         e.preventDefault();
         setAssignError('');
@@ -66,6 +101,7 @@ const AdminQuizDetail = () => {
             await assignQuizToStudent(quizId, parseInt(studentId, 10));
             setAssignSuccess(`Quiz successfully assigned to student ID: ${studentId}`);
             setStudentId(''); // Clear the input
+            refreshResults(); // Re-fetch the results table
         } catch (err) {
             if (err.response && err.response.data.detail) {
                 setAssignError(err.response.data.detail);
@@ -88,6 +124,9 @@ const AdminQuizDetail = () => {
         maxWidth: '600px',
     };
     const inputStyle = { width: '100%' };
+    const tableStyle = { width: '100%', borderCollapse: 'collapse' };
+    const thStyle = { border: '1px solid #ccc', padding: '8px', background: '#eee' };
+    const tdStyle = { border: '1px solid #ccc', padding: '8px' };
 
     // --- JSX Return ---
     return (
@@ -95,10 +134,50 @@ const AdminQuizDetail = () => {
             <h2>Manage Quiz (ID: {quizId})</h2>
             <hr />
 
+            {/* --- RESULTS TABLE --- */}
+            <section style={{ marginTop: '2rem' }}>
+                <h3>Quiz Results</h3>
+                {resultsLoading && <p>Loading results...</p>}
+                {resultsError && <p style={{ color: 'red' }}>{resultsError}</p>}
+                {!resultsLoading && !resultsError && (
+                    <table style={tableStyle}>
+                        <thead>
+                            <tr style={{ background: '#eee' }}>
+                                <th style={thStyle}>Student ID</th>
+                                <th style={thStyle}>Name</th>
+                                <th style={thStyle}>Email</th>
+                                <th style={thStyle}>Status</th>
+                                <th style={thStyle}>Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {results.length === 0 ? (
+                                <tr>
+                                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center' }}>
+                                        No students have been assigned this quiz yet.
+                                    </td>
+                                </tr>
+                            ) : (
+                                results.map((result) => (
+                                    <tr key={result.id}>
+                                        <td style={tdStyle}>{result.student.id}</td>
+                                        <td style={tdStyle}>{result.student.name}</td>
+                                        <td style={tdStyle}>{result.student.email}</td>
+                                        <td style={tdStyle}>{result.status}</td>
+                                        <td style={tdStyle}>
+                                            {result.score !== null ? `${result.score}` : 'N/A'}
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                )}
+            </section>
+
             {/* --- ASSIGN QUIZ FORM --- */}
             <section style={{ marginTop: '2rem' }}>
                 <h3>Assign Quiz to Student</h3>
-                {/* This onSubmit was failing because the function was missing */}
                 <form onSubmit={handleAssignQuiz} style={formStyle}>
                     <label>Student ID:</label>
                     <input
@@ -147,7 +226,7 @@ const AdminQuizDetail = () => {
                     <label>Marks:</label>
                     <input type="number" value={marks} onChange={(e) => setMarks(e.target.value)} min="1" required style={inputStyle} />
 
-                    <button type="submit" style={{ marginTop: '1rem' }} disabled={loading}>
+                    <button type="submit" style={{ marginTop: '1M' }} disabled={loading}>
                         {loading ? 'Adding...' : 'Add Question'}
                     </button>
                     {success && <p style={{ color: 'green' }}>{success}</p>}
