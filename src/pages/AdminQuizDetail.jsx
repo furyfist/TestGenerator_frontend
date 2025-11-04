@@ -55,7 +55,7 @@ const AdminQuizDetail = () => {
         }
     };
 
-    // --- Handler for Assigning Quiz ---
+    // --- Handler for Assigning Quiz (This was missing) ---
     const handleAssignQuiz = async (e) => {
         e.preventDefault();
         setAssignError('');
@@ -63,7 +63,7 @@ const AdminQuizDetail = () => {
         setAssignLoading(true);
 
         try {
-            await assignQuizToStudent(quizId, studentId);
+            await assignQuizToStudent(quizId, parseInt(studentId, 10));
             setAssignSuccess(`Quiz successfully assigned to student ID: ${studentId}`);
             setStudentId(''); // Clear the input
         } catch (err) {
@@ -98,6 +98,7 @@ const AdminQuizDetail = () => {
             {/* --- ASSIGN QUIZ FORM --- */}
             <section style={{ marginTop: '2rem' }}>
                 <h3>Assign Quiz to Student</h3>
+                {/* This onSubmit was failing because the function was missing */}
                 <form onSubmit={handleAssignQuiz} style={formStyle}>
                     <label>Student ID:</label>
                     <input
@@ -121,7 +122,7 @@ const AdminQuizDetail = () => {
                 <h3>Add a New Question</h3>
                 <form onSubmit={handleAddQuestion} style={formStyle}>
                     <label>Question Text:</label>
-                    <input type-="text" value={text} onChange={(e) => setText(e.target.value)} required style={inputStyle} />
+                    <input type="text" value={text} onChange={(e) => setText(e.target.value)} required style={inputStyle} />
                     
                     <label>Option A:</label>
                     <input type="text" value={optionA} onChange={(e) => setOptionA(e.target.value)} required style={inputStyle} />
