@@ -12,6 +12,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
+import AdminQuizDetail from './pages/AdminQuizDetail.jsx';
 
 function App() {
     const { isAuthenticated } = useAuth();
@@ -28,6 +29,7 @@ function App() {
                     {/* === ADMIN PROTECTED ROUTES === */}
                     <Route element={<ProtectedRoute role="admin" />}>
                         <Route path="/admin/dashboard" element={<AdminDashboard />} />
+                        <Route path="/admin/quiz/:quizId" element={<AdminQuizDetail />} />
                         {/* We will add /admin/quiz/:quizId here later */}
                     </Route>
 
